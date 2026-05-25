@@ -1,0 +1,300 @@
+{% extends 'aurafleet_app/base.html' %}
+
+{% block extra_css %}
+<style>
+    .form-card {
+        background-color: var(--apple-white);
+        border: 1px solid var(--apple-border);
+        border-radius: 16px;
+        padding: 40px;
+        box-shadow: var(--apple-card-shadow);
+        max-width: 800px;
+        margin: 0 auto;
+    }
+
+    .form-title {
+        font-weight: 700;
+        font-size: 24px;
+        color: var(--apple-dark-text);
+        margin-bottom: 30px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .form-title i {
+        color: var(--apple-red);
+    }
+
+    .form-label {
+        font-weight: 600;
+        font-size: 13px;
+        color: var(--apple-muted-text);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 8px;
+    }
+
+    .form-control, .form-select {
+        border-radius: 8px;
+        border: 1px solid var(--apple-border);
+        padding: 12px 16px;
+        font-size: 15px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+        background-color: #FAFAFC;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: var(--apple-red);
+        background-color: var(--apple-white);
+        box-shadow: 0 0 0 4px rgba(255, 45, 85, 0.1);
+        outline: none;
+    }
+
+    .form-control:disabled, .form-control[readonly] {
+        background-color: #F2F2F7;
+        color: var(--apple-muted-text);
+        border-color: var(--apple-border);
+    }
+
+    .switch-container {
+        display: flex;
+        align-items: center;
+        background-color: #FAFAFC;
+        padding: 16px 20px;
+        border-radius: 10px;
+        border: 1px solid var(--apple-border);
+    }
+
+    .form-check-input:checked {
+        background-color: var(--apple-red);
+        border-color: var(--apple-red);
+    }
+
+    .form-check-input:focus {
+        box-shadow: 0 0 0 4px rgba(255, 45, 85, 0.1);
+        border-color: var(--apple-red);
+    }
+
+    .required-dot {
+        color: var(--apple-red);
+        margin-left: 2px;
+    }
+
+    .read-only-section {
+        background-color: #FAFAFC;
+        border: 1px dashed var(--apple-border);
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 30px;
+    }
+
+    .read-only-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+    }
+
+    .read-only-item {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .read-only-item .value {
+        font-weight: 600;
+        font-size: 15px;
+        color: var(--apple-dark-text);
+        margin-top: 4px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Breadcrumb back -->
+    <div class="mb-4">
+        <a href="{% url 'envios_list' %}" class="btn-apple-secondary text-decoration-none py-2 px-3 d-inline-flex align-items-center gap-2">
+            <i class="bi bi-arrow-left"></i> Volver al Panel de Control
+        </a>
+    </div>
+
+    <div class="form-card">
+        {% if action == 'crear' %}
+            <h2 class="form-title">
+                <i class="bi bi-box-seam-fill"></i> Registrar y Despachar Paquete
+            </h2>
+            <form method="POST" action="{% url 'envio_crear' %}">
+                {% csrf_token %}
+                <div class="row g-4">
+                    <!-- Código de Rastreo -->
+                    <div class="col-md-6">
+                        <label for="codigoRastreo" class="form-label">Código de Rastreo<span class="required-dot">*</span></label>
+                        <input type="text" class="form-control" id="codigoRastreo" name="codigoRastreo" 
+                               value="{{ form_data.codigoRastreo|default:'' }}" placeholder="Ej. TRK-4829" required maxlength="50">
+                        <div class="form-text text-muted" style="font-size: 11px;">Identificador único del envío en la base de datos.</div>
+                    </div>
+
+                    <!-- Peso en Kg -->
+                    <div class="col-md-6">
+                        <label for="pesoKg" class="form-label">Peso del Paquete (Kg)<span class="required-dot">*</span></label>
+                        <input type="number" step="0.01" class="form-control" id="pesoKg" name="pesoKg" 
+                               value="{{ form_data.pesoKg|default:'' }}" placeholder="Ej. 12.50" required min="0.01">
+                    </div>
+
+                    <!-- Descripción del Contenido -->
+                    <div class="col-12">
+                        <label for="descripcionContenido" class="form-label">Descripción del Contenido<span class="required-dot">*</span></label>
+                        <input type="text" class="form-control" id="descripcionContenido" name="descripcionContenido" 
+                               value="{{ form_data.descripcionContenido|default:'' }}" placeholder="Ej. Lote de dispositivos médicos / Repuestos automotrices" required maxlength="255">
+                    </div>
+
+                    <!-- Tamaño del Paquete -->
+                    <div class="col-md-6">
+                        <label for="tamanoPaquete" class="form-label">Tamaño del Paquete<span class="required-dot">*</span></label>
+                        <select class="form-select" id="tamanoPaquete" name="tamanoPaquete" required>
+                            <option value="" disabled {% if not form_data.tamanoPaquete %}selected{% endif %}>Seleccione un tamaño</option>
+                            <option value="Pequeno" {% if form_data.tamanoPaquete == 'Pequeno' %}selected{% endif %}>Pequeño (Ej. Documentos, cajas chicas)</option>
+                            <option value="Mediano" {% if form_data.tamanoPaquete == 'Mediano' %}selected{% endif %}>Mediano (Ej. Cajas estándar, bultos medianos)</option>
+                            <option value="Grande" {% if form_data.tamanoPaquete == 'Grande' %}selected{% endif %}>Grande (Ej. Pallets, sobredimensionados)</option>
+                        </select>
+                    </div>
+
+                    <!-- ¿Es Urgente? -->
+                    <div class="col-md-6">
+                        <label class="form-label">Prioridad de Despacho</label>
+                        <div class="switch-container">
+                            <div class="form-check form-switch m-0 d-flex align-items-center gap-3">
+                                <input class="form-check-input" type="checkbox" role="switch" id="esUrgente" name="esUrgente" style="width: 45px; height: 24px;" {% if form_data.esUrgente == 'on' %}checked{% endif %}>
+                                <label class="form-check-label font-weight-bold" for="esUrgente" style="font-size: 14px; font-weight: 600; color: var(--apple-dark-text);">
+                                    Marcar como Envío Urgente
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sucursal Origen -->
+                    <div class="col-md-6">
+                        <label for="sucursalOrigenId" class="form-label">Sucursal de Origen<span class="required-dot">*</span></label>
+                        <select class="form-select" id="sucursalOrigenId" name="sucursalOrigenId" required>
+                            <option value="" disabled {% if not form_data.sucursalOrigenId %}selected{% endif %}>Seleccione origen</option>
+                            {% for branch in branches %}
+                                <option value="{{ branch.sucursalId }}" {% if form_data.sucursalOrigenId == branch.sucursalId|slugify %}selected{% endif %}>
+                                    {{ branch.nombre }} ({{ branch.ciudad }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Sucursal Destino -->
+                    <div class="col-md-6">
+                        <label for="sucursalDestinoId" class="form-label">Sucursal de Destino<span class="required-dot">*</span></label>
+                        <select class="form-select" id="sucursalDestinoId" name="sucursalDestinoId" required>
+                            <option value="" disabled {% if not form_data.sucursalDestinoId %}selected{% endif %}>Seleccione destino</option>
+                            {% for branch in branches %}
+                                <option value="{{ branch.sucursalId }}" {% if form_data.sucursalDestinoId == branch.sucursalId|slugify %}selected{% endif %}>
+                                    {{ branch.nombre }} ({{ branch.ciudad }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Vehículo Transportador (Opcional al inicio) -->
+                    <div class="col-12">
+                        <label for="vehiculoTransportadorId" class="form-label">Vehículo de Transporte <span class="text-muted" style="text-transform: none;">(Opcional)</span></label>
+                        <select class="form-select" id="vehiculoTransportadorId" name="vehiculoTransportadorId">
+                            <option value="None" {% if not form_data.vehiculoTransportadorId or form_data.vehiculoTransportadorId == 'None' %}selected{% endif %}>Sin Asignar (Asignación en tránsito posterior)</option>
+                            {% for vehicle in vehicles %}
+                                <option value="{{ vehicle.vehiculoId }}" {% if form_data.vehiculoTransportadorId == vehicle.vehiculoId|slugify %}selected{% endif %}>
+                                    {{ vehicle.placa }} - {{ vehicle.marca }} {{ vehicle.modelo }} (Año: {{ vehicle.anioFabricacion }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mt-5 d-flex gap-3 justify-content-end">
+                    <a href="{% url 'envios_list' %}" class="btn-apple-secondary">Cancelar</a>
+                    <button type="submit" class="btn-apple">Despachar Envío</button>
+                </div>
+            </form>
+        {% elif action == 'editar' %}
+            <h2 class="form-title">
+                <i class="bi bi-pencil-square"></i> Actualizar Logística de Envío
+            </h2>
+            
+            <!-- Resumen de Datos No Editables (Para mantener integridad) -->
+            <div class="read-only-section">
+                <h6 class="text-secondary mb-3" style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Detalles Originales del Envío (No Editables)</h6>
+                <div class="read-only-grid">
+                    <div class="read-only-item">
+                        <span class="form-label">Código de Rastreo</span>
+                        <span class="value">{{ envio.codigoRastreo }}</span>
+                    </div>
+                    <div class="read-only-item">
+                        <span class="form-label">Prioridad</span>
+                        <span class="value">
+                            {% if envio.esUrgente %}
+                                <span class="badge bg-danger">Urgente</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Estándar</span>
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="read-only-item">
+                        <span class="form-label">Descripción del Contenido</span>
+                        <span class="value">{{ envio.descripcionContenido }}</span>
+                    </div>
+                    <div class="read-only-item">
+                        <span class="form-label">Peso / Tamaño</span>
+                        <span class="value">{{ envio.pesoKg }} Kg ({{ envio.tamanoPaquete }})</span>
+                    </div>
+                    <div class="read-only-item">
+                        <span class="form-label">Sucursal Origen</span>
+                        <span class="value">{{ envio.origenNombre }} ({{ envio.origenCiudad }})</span>
+                    </div>
+                    <div class="read-only-item">
+                        <span class="form-label">Sucursal Destino</span>
+                        <span class="value">{{ envio.destinoNombre }} ({{ envio.destinoCiudad }})</span>
+                    </div>
+                </div>
+            </div>
+
+            <form method="POST" action="{% url 'envio_editar' envio.envioId %}">
+                {% csrf_token %}
+                <div class="row g-4">
+                    <!-- Estado de Envío -->
+                    <div class="col-md-6">
+                        <label for="estadoEnvio" class="form-label">Estado de Tránsito<span class="required-dot">*</span></label>
+                        <select class="form-select" id="estadoEnvio" name="estadoEnvio" required>
+                            <option value="Recibido" {% if envio.estadoEnvio == 'Recibido' %}selected{% endif %}>Recibido en Origen</option>
+                            <option value="Clasificado" {% if envio.estadoEnvio == 'Clasificado' %}selected{% endif %}>Clasificado en Bodega</option>
+                            <option value="En Transito" {% if envio.estadoEnvio == 'En Transito' %}selected{% endif %}>En Tránsito / Despachado</option>
+                            <option value="Entregado" {% if envio.estadoEnvio == 'Entregado' %}selected{% endif %}>Entregado al Destinatario</option>
+                            <option value="Cancelado" {% if envio.estadoEnvio == 'Cancelado' %}selected{% endif %}>Cancelado / Retenido</option>
+                        </select>
+                    </div>
+
+                    <!-- Asignación de Vehículo -->
+                    <div class="col-md-6">
+                        <label for="vehiculoTransportadorId" class="form-label">Vehículo Transportador Asignado</label>
+                        <select class="form-select" id="vehiculoTransportadorId" name="vehiculoTransportadorId">
+                            <option value="None" {% if not envio.vehiculoTransportadorId %}selected{% endif %}>Sin Asignar</option>
+                            {% for vehicle in vehicles %}
+                                <option value="{{ vehicle.vehiculoId }}" {% if envio.vehiculoTransportadorId == vehicle.vehiculoId %}selected{% endif %}>
+                                    {{ vehicle.placa }} - {{ vehicle.marca }} {{ vehicle.modelo }} (Año: {{ vehicle.anioFabricacion }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mt-5 d-flex gap-3 justify-content-end">
+                    <a href="{% url 'envios_list' %}" class="btn-apple-secondary">Cancelar</a>
+                    <button type="submit" class="btn-apple">Actualizar Logística</button>
+                </div>
+            </form>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
